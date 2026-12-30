@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="鋼構荷重計算" />
+  <meta name="description" content="H 型鋼支撐樑荷重計算書 PWA（完全離線可用），藍字手動輸入、黃底自動計算，自動判定 OK / NO。" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <title>鋼構荷重計算書 — H 型鋼支撐樑檢核</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --subtle: #475569;
+      --border: #e2e8f0;
+      --border-soft: #f1f5f9;
+      --navy: #0f172a;
+      --navy-btn: #1e293b;
+      --navy-btn-hover: #334155;
+      --blue: #2563eb;
+      --blue-hover: #3b82f6;
+      --blue-input: #1d4ed8;
+      --blue-bg: #eff6ff;
+      --blue-border: #bfdbfe;
+      --yellow-bg: #fef9c3;
+      --yellow-bg-strong: #fef08a;
+      --yellow-border: #facc15;
+      --yellow-border-strong: #eab308;
+      --ok-bg: #059669;
+      --ok-text: #047857;
+      --no-bg: #e11d48;
+      --no-text: #be123c;
+      --neutral-bg: #94a3b8;
+      --radius: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--navy);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+      padding-top: env(safe-area-inset-top);
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.75rem;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .offline-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: #86efac;
+      background: rgba(22, 163, 74, 0.18);
+      border: 1px solid rgba(134, 239, 172, 0.35);
+      border-radius: 999px;
+      padding: 1px 8px;
+    }
+    .offline-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4ade80;
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid #334155;
+      background: var(--navy-btn);
+      color: #f1f5f9;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      font-family: inherit;
+    }
+    .btn:hover { background: var(--navy-btn-hover); }
+    .btn-primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: var(--blue-hover); border-color: var(--blue-hover); }
+
+    /* Container */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 16px calc(32px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .sheet-title {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+    .section-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .muted-xs {
+      margin: 2px 0 0;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .legend {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .pill-blue {
+      background: var(--blue-bg);
+      border: 1px solid var(--blue-border);
+      color: var(--blue-input);
+    }
+    .pill-yellow {
+      background: var(--yellow-bg);
+      border: 1px solid var(--yellow-border);
+      color: #854d0e;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .dot-blue { background: var(--blue); }
+    .dot-yellow { background: #eab308; }
+
+    /* Grids */
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .calc-span-2 {
+      grid-column: span 2;
+    }
+
+    /* Inputs */
+    .field-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--subtle);
+    }
+    .blue-field {
+      width: 100%;
+      color: var(--blue-input);
+      background: var(--blue-bg);
+      border: 1px solid var(--blue-border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      font-family: inherit;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+    .blue-field:focus {
+      outline: none;
+      background: #fff;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+    .text-right { text-align: right; }
+    .mono-num { font-variant-numeric: tabular-nums; }
+
+    .param-row {
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .param-row:last-child { border-bottom: none; }
+    .param-name {
+      font-size: 0.88rem;
+      color: #334155;
+    }
+    .param-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .unit {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      width: 36px;
+      flex-shrink: 0;
+    }
+    .sub-heading {
+      margin: 14px 0 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .spec-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+    }
+    .spec-label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #334155;
+      white-space: nowrap;
+    }
+    .spec-label small {
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .spec-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 122px;
+    }
+    .spec-input-wrap .unit { width: 24px; }
+
+    /* Validation */
+    .validation-box {
+      display: none;
+      margin-top: 14px;
+      border-radius: var(--radius-md);
+      background: #fff1f2;
+      border: 1px solid #fecdd3;
+      color: #be123c;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .validation-box.show { display: block; }
+
+    /* Diagrams */
+    .diagram-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .diagram-label {
+      margin: 0 0 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .diagram-frame {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .diagram-frame svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    #svg-section { max-width: 260px; }
+    #svg-beam { max-width: 300px; }
+
+    /* Auto-calculated yellow cards */
+    .yellow-calc {
+      background: var(--yellow-bg);
+      border: 1.5px solid var(--yellow-border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .yellow-calc-strong {
+      background: var(--yellow-bg-strong);
+      border: 2px solid var(--yellow-border-strong);
+    }
+    .calc-title {
+      margin: 0;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #334155;
+    }
+    .calc-formula {
+      margin: 4px 0 0;
+      font-size: 0.7rem;
+      color: var(--subtle);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .calc-value-row {
+      margin-top: 12px;
+      display: flex;
+      align-items: baseline;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .calc-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .calc-unit {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--subtle);
+    }
+
+    /* Final verdict bar */
+    .verdict-bar {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .summary-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      flex: 1;
+      min-width: 260px;
+    }
+    .summary-box {
+      background: var(--yellow-bg);
+      border: 1.5px solid var(--yellow-border);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .summary-label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #334155;
+    }
+    .summary-num {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .verdict-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+    .cmp-meta { text-align: right; }
+    .cmp-label {
+      margin: 0;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .cmp-expr {
+      margin: 2px 0 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--ok-text);
+    }
+    .verdict-badge {
+      min-width: 116px;
+      height: 64px;
+      padding: 0 24px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #fff;
+      background: var(--ok-bg);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+      transition: background-color 0.15s ease;
+    }
+    .verdict-badge.is-ok { background: var(--ok-bg); }
+    .verdict-badge.is-no { background: var(--no-bg); }
+    .verdict-badge.is-invalid { background: var(--neutral-bg); }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+      .calc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .calc-span-2 { grid-column: span 2; }
+    }
+    @media (max-width: 640px) {
+      .card { padding: 16px; }
+      .meta-grid { grid-template-columns: 1fr; }
+      .spec-grid { grid-template-columns: 1fr; }
+      .param-row { grid-template-columns: 1fr; gap: 6px; }
+      .calc-grid { grid-template-columns: 1fr; }
+      .calc-span-2 { grid-column: span 1; }
+      .summary-pair { grid-template-columns: 1fr; }
+      .verdict-right { width: 100%; justify-content: space-between; }
+      .cmp-meta { text-align: left; }
+    }
+
+    /* Print */
+    @media print {
+      body { background: #fff !important; }
+      .no-print { display: none !important; }
+      .card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; break-inside: avoid; }
+      .yellow-calc, .yellow-calc-strong, .summary-box, .verdict-badge {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .blue-field {
+        background: #fff !important;
+        border: none !important;
+        border-bottom: 1px solid #93c5fd !important;
+        border-radius: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4">
+            <path d="M4 5h16M4 19h16M12 5v14" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">鋼構荷重計算書（H 型鋼支撐樑檢核）</h1>
+          <p class="brand-sub">
+            <span>藍色欄位手動輸入 · 黃色欄位自動計算 · 結果判定 OK / NO</span>
+            <span id="offline-status" class="offline-pill"><span class="offline-dot"></span>完全離線可用</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="btn-install" type="button" class="btn btn-primary" hidden>安裝到主畫面</button>
+        <button id="btn-refresh-time" type="button" class="btn">更新時間</button>
+        <button id="btn-reset" type="button" class="btn">重設預設值</button>
+        <button id="btn-print" type="button" class="btn btn-primary">列印 / 存 PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Project Info -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="sheet-title">CALCULATION OF SUPPORT BEAM</h2>
+          <p class="muted-xs">專案基本資訊（藍色字體為手動輸入欄位）</p>
+        </div>
+        <div class="legend no-print">
+          <span class="pill pill-blue"><span class="dot dot-blue"></span>手動輸入</span>
+          <span class="pill pill-yellow"><span class="dot dot-yellow"></span>自動計算</span>
+        </div>
+      </div>
+
+      <div class="meta-grid">
+        <label class="field-col">
+          <span class="field-label">JOB NAME</span>
+          <input id="jobName" type="text" value="PETRON" class="blue-field" placeholder="請輸入專案名稱" />
+        </label>
+        <label class="field-col">
+          <span class="field-label">JOB NO</span>
+          <input id="jobNo" type="text" value="J8AU1" class="blue-field" placeholder="請輸入專案編號" />
+        </label>
+        <label class="field-col">
+          <span class="field-label">PART NAME</span>
+          <input id="partName" type="text" value="" class="blue-field" placeholder="選填構件名稱" />
+        </label>
+        <label class="field-col">
+          <span class="field-label">ENGINEER</span>
+          <input id="engineer" type="text" value="Grissom" class="blue-field" placeholder="請輸入工程師姓名" />
+        </label>
+        <label class="field-col">
+          <span class="field-label">DATE</span>
+          <input id="calcDate" type="date" class="blue-field mono-num" />
+        </label>
+        <label class="field-col">
+          <span class="field-label">TIME</span>
+          <input id="calcTime" type="time" class="blue-field mono-num" />
+        </label>
+      </div>
+    </section>
+
+    <!-- Inputs & Live Diagrams -->
+    <div class="workspace-grid">
+      <section class="card">
+        <div class="card-header">
+          <h3 class="section-title">1. 設計參數輸入（手動輸入）</h3>
+          <span style="font-size:0.75rem;font-weight:700;color:#1d4ed8;">藍字可編輯</span>
+        </div>
+
+        <div class="param-row">
+          <label for="tempDesign" class="param-name">Temperature of design <span style="color:#94a3b8">(℉)</span></label>
+          <div class="param-input-wrap">
+            <input id="tempDesign" type="text" value="Normal Temp." class="blue-field text-right" />
+          </div>
+        </div>
+
+        <div class="param-row">
+          <label for="materialDesign" class="param-name">Material of design</label>
+          <div class="param-input-wrap">
+            <input id="materialDesign" type="text" value="A36" class="blue-field text-right" />
+          </div>
+        </div>
+
+        <div class="param-row">
+          <label for="fy" class="param-name">Specified minimum yield stress <strong>(Fy)</strong></label>
+          <div class="param-input-wrap">
+            <input id="fy" type="number" step="any" min="0" value="36" class="blue-field mono-num text-right" />
+            <span class="unit">ksi</span>
+          </div>
+        </div>
+
+        <p class="sub-heading">H-Beam 斷面規格</p>
+        <div class="spec-grid">
+          <label class="spec-box">
+            <span class="spec-label">H <small>高度</small></span>
+            <span class="spec-input-wrap">
+              <input id="beamH" type="number" step="any" min="0" value="300" class="blue-field mono-num text-right" />
+              <span class="unit">mm</span>
+            </span>
+          </label>
+          <label class="spec-box">
+            <span class="spec-label">B <small>寬度</small></span>
+            <span class="spec-input-wrap">
+              <input id="beamB" type="number" step="any" min="0" value="200" class="blue-field mono-num text-right" />
+              <span class="unit">mm</span>
+            </span>
+          </label>
+          <label class="spec-box">
+            <span class="spec-label">t1 <small>腹板厚</small></span>
+            <span class="spec-input-wrap">
+              <input id="beamT1" type="number" step="any" min="0" value="8" class="blue-field mono-num text-right" />
+              <span class="unit">mm</span>
+            </span>
+          </label>
+          <label class="spec-box">
+            <span class="spec-label">t2 <small>翼板厚</small></span>
+            <span class="spec-input-wrap">
+              <input id="beamT2" type="number" step="any" min="0" value="12" class="blue-field mono-num text-right" />
+              <span class="unit">mm</span>
+            </span>
+          </label>
+        </div>
+
+        <p class="sub-heading">荷重與支撐距離</p>
+        <div class="param-row">
+          <label for="loadP" class="param-name">Loading <strong>(P)</strong></label>
+          <div class="param-input-wrap">
+            <input id="loadP" type="number" step="any" min="0" value="8" class="blue-field mono-num text-right" />
+            <span class="unit">ton</span>
+          </div>
+        </div>
+        <div class="param-row">
+          <label for="distX" class="param-name">Loading to H-Beam Support Distance <strong>(X)</strong></label>
+          <div class="param-input-wrap">
+            <input id="distX" type="number" step="any" min="0" value="2" class="blue-field mono-num text-right" />
+            <span class="unit">m</span>
+          </div>
+        </div>
+        <div class="param-row">
+          <label for="spanL" class="param-name">H-Beam 2 Supports Distance <strong>(L)</strong></label>
+          <div class="param-input-wrap">
+            <input id="spanL" type="number" step="any" min="0" value="5" class="blue-field mono-num text-right" />
+            <span class="unit">m</span>
+          </div>
+        </div>
+
+        <div id="validation-box" class="validation-box"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h3 class="section-title">即時示意圖</h3>
+        </div>
+        <div class="diagram-stack">
+          <div>
+            <p class="diagram-label">H 型鋼斷面圖（Section View）</p>
+            <div class="diagram-frame">
+              <svg id="svg-section" viewBox="0 0 280 200" aria-label="H型鋼斷面示意圖"></svg>
+            </div>
+          </div>
+          <div>
+            <p class="diagram-label">簡支樑荷重示意圖（Loading Diagram）</p>
+            <div class="diagram-frame">
+              <svg id="svg-beam" viewBox="0 0 320 155" aria-label="支撐樑荷重示意圖"></svg>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Auto-Calculated Results -->
+    <section class="card">
+      <div class="card-header">
+        <h3 class="section-title">2. 自動計算欄位</h3>
+        <span class="pill pill-yellow">黃底自動更新</span>
+      </div>
+
+      <div class="calc-grid">
+        <div class="yellow-calc">
+          <div>
+            <p class="calc-title">Maximum centroid distance of H-Beam</p>
+            <p class="calc-formula">e = H / 2</p>
+          </div>
+          <div class="calc-value-row">
+            <span id="out-e" class="calc-value mono-num">150.00</span>
+            <span class="calc-unit">mm</span>
+          </div>
+        </div>
+
+        <div class="yellow-calc">
+          <div>
+            <p class="calc-title">Moment of inertia of H-Beam section</p>
+            <p class="calc-formula">Ixx = [B·H³ - (B-t1)(H-2t2)³] / 12</p>
+          </div>
+          <div class="calc-value-row">
+            <span id="out-ixx" class="calc-value mono-num">11,360.68</span>
+            <span class="calc-unit">cm⁴</span>
+          </div>
+        </div>
+
+        <div class="yellow-calc yellow-calc-strong">
+          <div>
+            <p class="calc-title">H-Beam Elastic section modulus</p>
+            <p class="calc-formula">Sprovide = Ixx / e</p>
+          </div>
+          <div class="calc-value-row">
+            <span id="out-sprov" class="calc-value mono-num">757.38</span>
+            <span class="calc-unit">cm³</span>
+          </div>
+        </div>
+
+        <div class="yellow-calc">
+          <div>
+            <p class="calc-title">Moment of Loading</p>
+            <p class="calc-formula">M = P·X·(L - X) / L</p>
+          </div>
+          <div class="calc-value-row">
+            <span id="out-m" class="calc-value mono-num">9.60</span>
+            <span class="calc-unit">ton·m</span>
+          </div>
+        </div>
+
+        <div class="yellow-calc yellow-calc-strong calc-span-2">
+          <div>
+            <p class="calc-title">System required section modulus</p>
+            <p class="calc-formula">Srequired = M / (0.6 × Fy)　（單位換算：1 ksi = 70.31 kgf/cm²，與原 Excel 一致）</p>
+          </div>
+          <div class="calc-value-row">
+            <span id="out-sreq" class="calc-value mono-num">632.12</span>
+            <span class="calc-unit">cm³</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="verdict-bar">
+        <div class="summary-pair">
+          <div class="summary-box">
+            <span class="summary-label">Sprovide =</span>
+            <span class="summary-num mono-num"><span id="sum-sprov">757.38</span> <span class="calc-unit">cm³</span></span>
+          </div>
+          <div class="summary-box">
+            <span class="summary-label">Srequired =</span>
+            <span class="summary-num mono-num"><span id="sum-sreq">632.12</span> <span class="calc-unit">cm³</span></span>
+          </div>
+        </div>
+
+        <div class="verdict-right">
+          <div class="cmp-meta">
+            <p class="cmp-label">檢核條件</p>
+            <p id="cmp-expr" class="cmp-expr">Sprovide &gt; Srequired</p>
+          </div>
+          <div id="verdict-badge" class="verdict-badge is-ok" aria-live="polite">OK</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const KSI_TO_KGF_CM2 = 70.31;
+    const DEFAULTS = {
+      jobName: 'PETRON',
+      jobNo: 'J8AU1',
+      partName: '',
+      engineer: 'Grissom',
+      tempDesign: 'Normal Temp.',
+      materialDesign: 'A36',
+      fy: '36',
+      beamH: '300',
+      beamB: '200',
+      beamT1: '8',
+      beamT2: '12',
+      loadP: '8',
+      distX: '2',
+      spanL: '5',
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function setNowDateTime() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+      $('calcDate').value = `${yyyy}-${mm}-${dd}`;
+      $('calcTime').value = `${hh}:${min}`;
+    }
+
+    function fmtNum(val) {
+      if (!Number.isFinite(val)) return '—';
+      return val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function drawSectionSVG(H, B, t1, t2, valid) {
+      const svg = $('svg-section');
+      if (!valid) {
+        svg.innerHTML = `<text x="140" y="102" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">請輸入有效的 H、B、t1、t2 尺寸</text>`;
+        return;
+      }
+      const scale = Math.min(128 / H, 136 / B);
+      const drawH = Math.max(40, H * scale);
+      const drawB = Math.max(40, B * scale);
+      const drawT1 = Math.max(4, Math.min(drawB - 8, t1 * scale));
+      const drawT2 = Math.max(4, Math.min(drawH / 2 - 4, t2 * scale));
+      const cx = 132, cy = 96;
+      const x0 = cx - drawB / 2, y0 = cy - drawH / 2;
+      const webX = cx - drawT1 / 2;
+
+      svg.innerHTML = `
+        <line x1="${x0 - 18}" y1="${cy}" x2="${x0 + drawB + 18}" y2="${cy}" stroke="#ef4444" stroke-width="1" stroke-dasharray="4 3"/>
+        <text x="${x0 - 22}" y="${cy + 4}" text-anchor="end" fill="#ef4444" font-size="10" font-weight="700">e</text>
+        <rect x="${x0}" y="${y0}" width="${drawB}" height="${drawT2}" fill="#3b82f6" fill-opacity="0.2" stroke="#1d4ed8" stroke-width="1.8"/>
+        <rect x="${x0}" y="${y0 + drawH - drawT2}" width="${drawB}" height="${drawT2}" fill="#3b82f6" fill-opacity="0.2" stroke="#1d4ed8" stroke-width="1.8"/>
+        <rect x="${webX}" y="${y0 + drawT2}" width="${drawT1}" height="${drawH - 2 * drawT2}" fill="#3b82f6" fill-opacity="0.2" stroke="#1d4ed8" stroke-width="1.8"/>
+        <line x1="${x0}" y1="${y0 - 12}" x2="${x0 + drawB}" y2="${y0 - 12}" stroke="#334155" stroke-width="1"/>
+        <line x1="${x0}" y1="${y0 - 16}" x2="${x0}" y2="${y0 - 8}" stroke="#334155" stroke-width="1"/>
+        <line x1="${x0 + drawB}" y1="${y0 - 16}" x2="${x0 + drawB}" y2="${y0 - 8}" stroke="#334155" stroke-width="1"/>
+        <text x="${cx}" y="${y0 - 17}" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">B = ${B} mm</text>
+        <line x1="${x0 + drawB + 18}" y1="${y0}" x2="${x0 + drawB + 18}" y2="${y0 + drawH}" stroke="#334155" stroke-width="1"/>
+        <line x1="${x0 + drawB + 14}" y1="${y0}" x2="${x0 + drawB + 22}" y2="${y0}" stroke="#334155" stroke-width="1"/>
+        <line x1="${x0 + drawB + 14}" y1="${y0 + drawH}" x2="${x0 + drawB + 22}" y2="${y0 + drawH}" stroke="#334155" stroke-width="1"/>
+        <text x="${x0 + drawB + 26}" y="${cy + 4}" text-anchor="start" fill="#0f172a" font-size="11" font-weight="700">H=${H}</text>
+        <text x="${cx}" y="${y0 + drawH + 22}" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="600">t1 = ${t1} mm　|　t2 = ${t2} mm</text>
+      `;
+    }
+
+    function drawBeamSVG(P, X, L, M, valid) {
+      const svg = $('svg-beam');
+      if (!valid) {
+        svg.innerHTML = `<text x="160" y="80" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">請輸入有效的 P、X、L 數值</text>`;
+        return;
+      }
+      const startX = 36, endX = 284, beamW = endX - startX, beamY = 66;
+      const ratio = Math.max(0, Math.min(1, X / L));
+      const loadX = startX + beamW * ratio;
+      const momBaseY = 128, momPeakH = M > 0 ? 22 : 0;
+
+      svg.innerHTML = `
+        <polygon points="${startX},${momBaseY} ${loadX},${momBaseY - momPeakH} ${endX},${momBaseY}" fill="#facc15" fill-opacity="0.35" stroke="#ca8a04" stroke-width="1.2"/>
+        <line x1="${startX}" y1="${momBaseY}" x2="${endX}" y2="${momBaseY}" stroke="#94a3b8" stroke-width="0.9"/>
+        ${M > 0 ? `<text x="${Math.min(272, Math.max(48, loadX))}" y="${momBaseY + 15}" text-anchor="middle" fill="#854d0e" font-size="10" font-weight="700">M = ${fmtNum(M)} t·m</text>` : ''}
+        <rect x="${startX}" y="${beamY - 5}" width="${beamW}" height="10" rx="2" fill="#334155"/>
+        <polygon points="${startX},${beamY + 5} ${startX - 9},${beamY + 20} ${startX + 9},${beamY + 20}" fill="#64748b"/>
+        <polygon points="${endX},${beamY + 5} ${endX - 9},${beamY + 20} ${endX + 9},${beamY + 20}" fill="#64748b"/>
+        <line x1="${loadX}" y1="22" x2="${loadX}" y2="${beamY - 8}" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round"/>
+        <polygon points="${loadX},${beamY - 5} ${loadX - 5.5},${beamY - 14} ${loadX + 5.5},${beamY - 14}" fill="#dc2626"/>
+        <text x="${Math.min(280, Math.max(40, loadX))}" y="16" text-anchor="middle" fill="#dc2626" font-size="11.5" font-weight="800">P = ${P} ton</text>
+        <line x1="${startX}" y1="${beamY + 30}" x2="${loadX}" y2="${beamY + 30}" stroke="#2563eb" stroke-width="1.2"/>
+        <line x1="${startX}" y1="${beamY + 26}" x2="${startX}" y2="${beamY + 34}" stroke="#2563eb" stroke-width="1.2"/>
+        <line x1="${loadX}" y1="${beamY + 26}" x2="${loadX}" y2="${beamY + 34}" stroke="#2563eb" stroke-width="1.2"/>
+        <text x="${(startX + loadX) / 2}" y="${beamY + 42}" text-anchor="middle" fill="#1d4ed8" font-size="10" font-weight="700">X = ${X} m</text>
+        <line x1="${startX}" y1="45" x2="${endX}" y2="45" stroke="#475569" stroke-width="1" stroke-dasharray="3 2"/>
+        <text x="${(startX + endX) / 2}" y="41" text-anchor="middle" fill="#475569" font-size="10" font-weight="600">L = ${L} m</text>
+      `;
+    }
+
+    function calculate() {
+      const Fy = parseFloat($('fy').value);
+      const H = parseFloat($('beamH').value);
+      const B = parseFloat($('beamB').value);
+      const t1 = parseFloat($('beamT1').value);
+      const t2 = parseFloat($('beamT2').value);
+      const P = parseFloat($('loadP').value);
+      const X = parseFloat($('distX').value);
+      const L = parseFloat($('spanL').value);
+
+      const errors = [];
+      const validSection =
+        Number.isFinite(H) && H > 0 &&
+        Number.isFinite(B) && B > 0 &&
+        Number.isFinite(t1) && t1 > 0 && t1 < B &&
+        Number.isFinite(t2) && t2 > 0 && (2 * t2) < H;
+      const validLoad =
+        Number.isFinite(P) && P >= 0 &&
+        Number.isFinite(L) && L > 0 &&
+        Number.isFinite(X) && X >= 0 && X <= L;
+      const validFy = Number.isFinite(Fy) && Fy > 0;
+
+      if (!validFy) errors.push('降伏強度 Fy 必須大於 0。');
+      if (!validSection) errors.push('斷面尺寸需滿足：H > 0、B > 0、0 < t1 < B、0 < 2×t2 < H。');
+      if (!Number.isFinite(P) || P < 0) errors.push('荷重 P 不可小於 0。');
+      if (!Number.isFinite(L) || L <= 0) errors.push('支撐距 L 必須大於 0。');
+      if (Number.isFinite(L) && L > 0 && (!Number.isFinite(X) || X < 0 || X > L)) {
+        errors.push('荷重位置距離 X 需介於 0 與 L 之間。');
+      }
+
+      const vbox = $('validation-box');
+      if (errors.length > 0) {
+        vbox.textContent = errors.join(' ');
+        vbox.classList.add('show');
+      } else {
+        vbox.classList.remove('show');
+        vbox.textContent = '';
+      }
+
+      let e_mm = NaN, ixx_cm4 = NaN, sprov_cm3 = NaN, M_tm = NaN, sreq_cm3 = NaN;
+      if (validSection) {
+        e_mm = H / 2;
+        const ixx_mm4 = (B * Math.pow(H, 3) - (B - t1) * Math.pow(H - 2 * t2, 3)) / 12;
+        ixx_cm4 = ixx_mm4 / 10000;
+        sprov_cm3 = ixx_cm4 / (e_mm / 10);
+      }
+      if (validLoad) {
+        M_tm = (P * X * (L - X)) / L;
+      }
+      if (validLoad && validFy) {
+        sreq_cm3 = (M_tm * 100000) / (0.6 * Fy * KSI_TO_KGF_CM2);
+      }
+
+      $('out-e').textContent = fmtNum(e_mm);
+      $('out-ixx').textContent = fmtNum(ixx_cm4);
+      $('out-sprov').textContent = fmtNum(sprov_cm3);
+      $('out-m').textContent = fmtNum(M_tm);
+      $('out-sreq').textContent = fmtNum(sreq_cm3);
+      $('sum-sprov').textContent = fmtNum(sprov_cm3);
+      $('sum-sreq').textContent = fmtNum(sreq_cm3);
+
+      const badge = $('verdict-badge');
+      const cmpExpr = $('cmp-expr');
+      if (errors.length === 0 && Number.isFinite(sprov_cm3) && Number.isFinite(sreq_cm3)) {
+        const isOk = sprov_cm3 >= sreq_cm3;
+        badge.textContent = isOk ? 'OK' : 'NO';
+        if (isOk) {
+          badge.className = 'verdict-badge is-ok';
+          cmpExpr.textContent = sprov_cm3 > sreq_cm3 ? 'Sprovide > Srequired' : 'Sprovide = Srequired';
+          cmpExpr.style.color = '#047857';
+        } else {
+          badge.className = 'verdict-badge is-no';
+          cmpExpr.textContent = 'Sprovide < Srequired';
+          cmpExpr.style.color = '#be123c';
+        }
+      } else {
+        badge.textContent = 'NO';
+        badge.className = 'verdict-badge is-invalid';
+        cmpExpr.textContent = '輸入數值無效';
+        cmpExpr.style.color = '#64748b';
+      }
+
+      drawSectionSVG(H, B, t1, t2, validSection);
+      drawBeamSVG(P, X, L, M_tm, validLoad);
+    }
+
+    function resetDefaults() {
+      Object.entries(DEFAULTS).forEach(([id, val]) => {
+        const el = $(id);
+        if (el) el.value = val;
+      });
+      setNowDateTime();
+      calculate();
+    }
+
+    Object.keys(DEFAULTS).concat(['calcDate', 'calcTime']).forEach((id) => {
+      const el = $(id);
+      if (el) el.addEventListener('input', calculate);
+    });
+    $('btn-refresh-time').addEventListener('click', setNowDateTime);
+    $('btn-reset').addEventListener('click', resetDefaults);
+    $('btn-print').addEventListener('click', () => window.print());
+
+    setNowDateTime();
+    calculate();
+
+    // Register Service Worker for offline PWA support
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // Handle native install prompt (Android Chrome / Desktop Edge/Chrome)
+    let deferredPrompt = null;
+    const installBtn = $('btn-install');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.hidden = false;
+    });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.hidden = true;
+    });
+    window.addEventListener('appinstalled', () => {
+      installBtn.hidden = true;
+    });
+  </script>
+</body>
+</html>
